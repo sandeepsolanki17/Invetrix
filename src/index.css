@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Base Styles ──────────────────────────── */
+@layer base {
+  body {
+    @apply font-sans bg-brand-bg text-text-primary antialiased;
+  }
+  h1, h2, h3, h4 {
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+  }
+}
+
+/* ── Custom Scrollbar ─────────────────────── */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-brand-surface2;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-brand-border2;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-accent;
+}
+
+/* ── Scroll Animation Classes ─────────────── */
+.aos-item {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.aos-item.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.delay-1 { transition-delay: 60ms; }
+.delay-2 { transition-delay: 120ms; }
+.delay-3 { transition-delay: 180ms; }
+.delay-4 { transition-delay: 240ms; }
+.delay-5 { transition-delay: 300ms; }
+.delay-6 { transition-delay: 360ms; }
+.delay-7 { transition-delay: 420ms; }
+.delay-8 { transition-delay: 480ms; }
+
+/* ── Toggle Switch ────────────────────────── */
+.toggle-switch {
+  @apply relative inline-flex h-6 w-11 items-center rounded-full cursor-pointer transition-colors duration-200;
+}
+.toggle-switch .toggle-dot {
+  @apply inline-block h-4 w-4 rounded-full bg-white transition-transform duration-200 shadow-sm;
+}
+
+/* ── Focus Visible Ring ───────────────────── */
+*:focus-visible {
+  @apply outline-2 outline-offset-2 outline-accent;
+}

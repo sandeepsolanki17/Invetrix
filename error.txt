@@ -1,0 +1,9 @@
+Cannot find native binding. npm has a bug related to optional dependencies (https://github.com/npm/cli/issues/4828). Please try `npm i` again after removing both package-lock.json and node_modules directory.
+
+Error: Cannot find native binding. npm has a bug related to optional dependencies (https://github.com/npm/cli/issues/4828). Please try `npm i` again after removing both package-lock.json and node_modules directory.
+    at file:///C:/Users/SOLANKI%20FAMILY/OneDrive/Desktop/Inventrix/node_modules/rolldown/dist/shared/binding-C5G6_6ql.mjs:507:36
+    at file:///C:/Users/SOLANKI%20FAMILY/OneDrive/Desktop/Inventrix/node_modules/rolldown/dist/shared/binding-C5G6_6ql.mjs:9:48
+    at file:///C:/Users/SOLANKI%20FAMILY/OneDrive/Desktop/Inventrix/node_modules/rolldown/dist/shared/parse-B3SIKejW.mjs:39:46
+    at ModuleJob.run (node:internal/modules/esm/module_job:262:25)
+    at async ModuleLoader.import (node:internal/modules/esm/loader:474:24)
+    at async file:///C:/Users/SOLANKI%20FAMILY/OneDrive/Desktop/Inventrix/[eval1]:1:7
