@@ -7,6 +7,7 @@ import Stepper from '../../components/ui/Stepper';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import useInventoryStore from '../../store/useInventoryStore';
 import useToastStore from '../../store/useToastStore';
+import useAuthStore from '../../store/useAuthStore';
 import { formatDate } from '../../utils/formatters';
 import { useState } from 'react';
 
@@ -18,6 +19,7 @@ export default function ReceiptDetail() {
   const navigate = useNavigate();
   const { receipts, updateReceiptStatus, validateReceipt } = useInventoryStore();
   const addToast = useToastStore((s) => s.addToast);
+  const user = useAuthStore((s) => s.user);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
 
@@ -26,15 +28,42 @@ export default function ReceiptDetail() {
 
   const currentStep = statusToStep[receipt.status] ?? 0;
 
-  const handleConfirm = () => { updateReceiptStatus(id, 'Waiting'); addToast('Receipt confirmed', 'success'); };
-  const handleStartReceiving = () => { updateReceiptStatus(id, 'Ready'); addToast('Receiving started', 'info'); };
-  const handleValidate = () => { validateReceipt(id); addToast(`Stock updated (+${receipt.products.reduce((s, p) => s + (p.receivedQty || p.expectedQty), 0)} units)`, 'success'); setConfirmOpen(false); };
-  const handleCancel = () => { updateReceiptStatus(id, 'Canceled'); addToast('Receipt canceled', 'warning'); setCancelOpen(false); };
+  const handleConfirm = () => {
+    updateReceiptStatus(id, 'Waiting');
+    addToast('Receipt confirmed', 'success');
+  };
+
+  const handleStartReceiving = () => {
+    updateReceiptStatus(id, 'Ready');
+    addToast('Receiving started', 'info');
+  };
+
+  const handleValidate = () => {
+    validateReceipt(id);
+    addToast(
+      `Stock updated (+${receipt.products.reduce((s, p) => s + (p.receivedQty || p.expectedQty), 0)} units)`,
+      'success'
+    );
+    setConfirmOpen(false);
+  };
+
+  const handleCancel = () => {
+    updateReceiptStatus(id, 'Canceled');
+    addToast('Receipt canceled', 'warning');
+    setCancelOpen(false);
+  };
+
+  // Use live logged-in user name, fallback to stored createdBy
+  const createdByName = user?.name || receipt.createdBy;
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <button onClick={() => navigate('/receipts')} className="p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-brand-surface2 transition-colors" aria-label="Back">
+        <button
+          onClick={() => navigate('/receipts')}
+          className="p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-brand-surface2 transition-colors"
+          aria-label="Back"
+        >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex-1">
@@ -45,7 +74,9 @@ export default function ReceiptDetail() {
       </div>
 
       {receipt.status !== 'Canceled' && (
-        <Card><Stepper steps={steps} currentStep={currentStep} /></Card>
+        <Card>
+          <Stepper steps={steps} currentStep={currentStep} />
+        </Card>
       )}
 
       <Card>
@@ -55,8 +86,12 @@ export default function ReceiptDetail() {
           <InfoItem label="Expected Date" value={formatDate(receipt.expectedDate)} />
           <InfoItem label="Actual Date" value={formatDate(receipt.actualDate)} />
           <InfoItem label="Destination" value={receipt.destinationWarehouse} />
-          <InfoItem label="Created By" value={receipt.createdBy} />
-          {receipt.notes && <div className="col-span-2 md:col-span-4"><InfoItem label="Notes" value={receipt.notes} /></div>}
+          <InfoItem label="Created By" value={createdByName} />
+          {receipt.notes && (
+            <div className="col-span-2 md:col-span-4">
+              <InfoItem label="Notes" value={receipt.notes} />
+            </div>
+          )}
         </div>
       </Card>
 
@@ -64,11 +99,18 @@ export default function ReceiptDetail() {
         <h3 className="text-[11px] uppercase tracking-wider font-bold text-text-muted mb-4">Product Lines</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="border-b border-brand-border">
-              {['Product', 'SKU', 'Expected Qty', 'Received Qty', 'Unit', 'Difference'].map((h) => (
-                <th key={h} className="text-left text-[11px] uppercase tracking-wider text-text-muted font-bold py-2 px-3">{h}</th>
-              ))}
-            </tr></thead>
+            <thead>
+              <tr className="border-b border-brand-border">
+                {['Product', 'SKU', 'Expected Qty', 'Received Qty', 'Unit', 'Difference'].map((h) => (
+                  <th
+                    key={h}
+                    className="text-left text-[11px] uppercase tracking-wider text-text-muted font-bold py-2 px-3"
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
             <tbody>
               {receipt.products.map((p, i) => {
                 const diff = (p.receivedQty || 0) - p.expectedQty;
@@ -79,7 +121,10 @@ export default function ReceiptDetail() {
                     <td className="py-3 px-3 text-text-muted">{p.expectedQty}</td>
                     <td className="py-3 px-3 font-heading font-bold">{p.receivedQty || p.expectedQty}</td>
                     <td className="py-3 px-3 text-text-muted">{p.unit}</td>
-                    <td className={`py-3 px-3 font-heading font-bold ${diff > 0 ? 'text-success' : diff < 0 ? 'text-danger' : 'text-text-muted'}`}>
+                    <td
+                      className={`py-3 px-3 font-heading font-bold ${diff > 0 ? 'text-success' : diff < 0 ? 'text-danger' : 'text-text-muted'
+                        }`}
+                    >
                       {diff > 0 ? '+' : ''}{diff}
                     </td>
                   </tr>
@@ -98,13 +143,36 @@ export default function ReceiptDetail() {
             <Button onClick={handleConfirm}>Confirm Receipt</Button>
           </>
         )}
-        {receipt.status === 'Waiting' && <Button onClick={handleStartReceiving}>Start Receiving</Button>}
-        {receipt.status === 'Ready' && <Button onClick={() => setConfirmOpen(true)} className="bg-success hover:bg-emerald-600 text-white">Validate Receipt</Button>}
-        {receipt.status === 'Done' && <Button variant="ghost">Print Receipt</Button>}
+        {receipt.status === 'Waiting' && (
+          <Button onClick={handleStartReceiving}>Start Receiving</Button>
+        )}
+        {receipt.status === 'Ready' && (
+          <Button onClick={() => setConfirmOpen(true)} className="bg-success hover:bg-emerald-600 text-white">
+            Validate Receipt
+          </Button>
+        )}
+        {receipt.status === 'Done' && (
+          <Button variant="ghost">Print Receipt</Button>
+        )}
       </div>
 
-      <ConfirmDialog isOpen={confirmOpen} title="Validate Receipt" message={`Validate this receipt? Stock for ${receipt.products.length} products will be added to ${receipt.destinationWarehouse}.`} confirmText="Validate" onConfirm={handleValidate} onCancel={() => setConfirmOpen(false)} variant="warning" />
-      <ConfirmDialog isOpen={cancelOpen} title="Cancel Receipt" message="Cancel this receipt? This cannot be undone." confirmText="Cancel Receipt" onConfirm={handleCancel} onCancel={() => setCancelOpen(false)} />
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        title="Validate Receipt"
+        message={`Validate this receipt? Stock for ${receipt.products.length} products will be added to ${receipt.destinationWarehouse}.`}
+        confirmText="Validate"
+        onConfirm={handleValidate}
+        onCancel={() => setConfirmOpen(false)}
+        variant="warning"
+      />
+      <ConfirmDialog
+        isOpen={cancelOpen}
+        title="Cancel Receipt"
+        message="Cancel this receipt? This cannot be undone."
+        confirmText="Cancel Receipt"
+        onConfirm={handleCancel}
+        onCancel={() => setCancelOpen(false)}
+      />
     </div>
   );
 }

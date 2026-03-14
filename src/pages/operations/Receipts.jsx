@@ -12,21 +12,28 @@ import ProductLineTable from '../../components/ui/ProductLineTable';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import useInventoryStore from '../../store/useInventoryStore';
 import useToastStore from '../../store/useToastStore';
+import useAuthStore from '../../store/useAuthStore';   // ← added
 import { formatDate, generateRefNo } from '../../utils/formatters';
 
 export default function Receipts() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { receipts, products, warehouses, addReceipt, deleteProduct } = useInventoryStore();
+  const { receipts, products, warehouses, addReceipt } = useInventoryStore();
   const deleteReceipt = (id) => useInventoryStore.setState((s) => ({ receipts: s.receipts.filter((r) => r.id !== id) }));
   const addToast = useToastStore((s) => s.addToast);
+  const user = useAuthStore((s) => s.user);           // ← added
 
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({});
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
-  const [form, setForm] = useState({ supplier: '', expectedDate: '', destinationWarehouse: '', notes: '', createdBy: 'Rajesh Patel' });
+  const [form, setForm] = useState({
+    supplier: '',
+    expectedDate: '',
+    destinationWarehouse: '',
+    notes: '',
+  });                                                  // ← removed hardcoded createdBy
   const [lines, setLines] = useState([{ productId: '', name: '', sku: '', expectedQty: 1, receivedQty: 0, unit: '', notes: '' }]);
   const [errors, setErrors] = useState({});
 
@@ -49,14 +56,19 @@ export default function Receipts() {
     if (!form.expectedDate) e.expectedDate = 'Required';
     if (!form.destinationWarehouse) e.destinationWarehouse = 'Required';
     if (Object.keys(e).length) { setErrors(e); return; }
+
     const refNo = generateRefNo('RCP', receipts);
     addReceipt({
-      refNo, ...form, products: lines.filter((l) => l.productId),
-      status: asDraft ? 'Draft' : 'Waiting', actualDate: null,
+      refNo,
+      ...form,
+      createdBy: user?.name || 'Unknown',             // ← dynamic name here
+      products: lines.filter((l) => l.productId),
+      status: asDraft ? 'Draft' : 'Waiting',
+      actualDate: null,
     });
     addToast('Receipt created', 'success');
     setModalOpen(false);
-    setForm({ supplier: '', expectedDate: '', destinationWarehouse: '', notes: '', createdBy: 'Rajesh Patel' });
+    setForm({ supplier: '', expectedDate: '', destinationWarehouse: '', notes: '' }); // ← no hardcoded createdBy
     setLines([{ productId: '', name: '', sku: '', expectedQty: 1, receivedQty: 0, unit: '', notes: '' }]);
   };
 

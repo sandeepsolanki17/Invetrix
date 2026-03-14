@@ -1,23 +1,136 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, AlertTriangle, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, SlidersHorizontal, ChevronRight, Eye } from 'lucide-react';
+import { Package, AlertTriangle, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, SlidersHorizontal, ChevronRight, Eye, X } from 'lucide-react';
 import KPICard from '../../components/ui/KPICard';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import Modal from '../../components/ui/Modal';
 import useInventoryStore from '../../store/useInventoryStore';
 import { formatDate, formatTimeAgo, formatFullDate, formatNumber } from '../../utils/formatters';
+
+function DrillDownContent({ type, data, navigate, onClose }) {
+  if (type === 'totalStock') {
+    return (
+      <div className="space-y-2">
+        {data.map((p) => (
+          <div key={p.id} className="flex items-center justify-between py-2 border-b border-brand-border/50 last:border-0">
+            <div>
+              <p className="text-sm font-medium text-text-primary">{p.name}</p>
+              <p className="text-xs text-text-muted">{p.sku}</p>
+            </div>
+            <span className="font-heading font-bold text-text-primary">{formatNumber(p.totalStock)} {p.unit}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (type === 'lowStock') {
+    return (
+      <div className="space-y-3">
+        {data.map((p) => {
+          const pct = p.minStock > 0 ? Math.min(100, (p.totalStock / p.minStock) * 100) : 0;
+          return (
+            <div key={p.id} className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-text-primary">{p.name}</span>
+                <span className={`text-xs font-bold ${p.totalStock === 0 ? 'text-danger' : 'text-amber-400'}`}>
+                  {p.totalStock === 0 ? 'Out of Stock' : 'Low Stock'}
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex-1 h-2 bg-brand-surface2 rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full ${p.totalStock === 0 ? 'bg-danger' : 'bg-amber-500'}`}
+                    style={{ width: `${pct}%` }} />
+                </div>
+                <span className="text-xs text-text-muted w-24 text-right">{p.totalStock} / {p.minStock} min</span>
+              </div>
+            </div>
+          );
+        })}
+        <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => { navigate('/reorder-rules'); onClose(); }}>
+          View Reorder Rules
+        </Button>
+      </div>
+    );
+  }
+
+  if (type === 'pendingReceipts') {
+    return (
+      <div className="space-y-2">
+        {data.map((r) => (
+          <div key={r.id} className="flex items-center justify-between py-2 border-b border-brand-border/50 last:border-0 cursor-pointer hover:bg-brand-surface2/50 rounded-lg px-2 transition-colors"
+            onClick={() => { navigate(`/receipts/${r.id}`); onClose(); }}>
+            <div>
+              <p className="text-sm font-medium text-text-primary font-mono">{r.refNo}</p>
+              <p className="text-xs text-text-muted">{r.supplier} · {formatDate(r.expectedDate)}</p>
+            </div>
+            <Badge status={r.status.toLowerCase()} />
+          </div>
+        ))}
+        <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => { navigate('/receipts'); onClose(); }}>
+          View All Receipts
+        </Button>
+      </div>
+    );
+  }
+
+  if (type === 'pendingDeliveries') {
+    return (
+      <div className="space-y-2">
+        {data.map((d) => (
+          <div key={d.id} className="flex items-center justify-between py-2 border-b border-brand-border/50 last:border-0 cursor-pointer hover:bg-brand-surface2/50 rounded-lg px-2 transition-colors"
+            onClick={() => { navigate(`/deliveries/${d.id}`); onClose(); }}>
+            <div>
+              <p className="text-sm font-medium text-text-primary font-mono">{d.refNo}</p>
+              <p className="text-xs text-text-muted">{d.customer} · {formatDate(d.scheduledDate)}</p>
+            </div>
+            <Badge status={d.status.toLowerCase()} />
+          </div>
+        ))}
+        <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => { navigate('/deliveries'); onClose(); }}>
+          View All Deliveries
+        </Button>
+      </div>
+    );
+  }
+
+  if (type === 'pendingTransfers') {
+    return (
+      <div className="space-y-2">
+        {data.map((t) => (
+          <div key={t.id} className="flex items-center justify-between py-2 border-b border-brand-border/50 last:border-0 cursor-pointer hover:bg-brand-surface2/50 rounded-lg px-2 transition-colors"
+            onClick={() => { navigate(`/transfers/${t.id}`); onClose(); }}>
+            <div>
+              <p className="text-sm font-medium text-text-primary font-mono">{t.refNo}</p>
+              <p className="text-xs text-text-muted">{t.sourceWarehouse} → {t.destinationWarehouse}</p>
+            </div>
+            <Badge status={t.status.toLowerCase()} />
+          </div>
+        ))}
+        <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => { navigate('/transfers'); onClose(); }}>
+          View All Transfers
+        </Button>
+      </div>
+    );
+  }
+
+  return null;
+}
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { products, receipts, deliveries, transfers, moveHistory } = useInventoryStore();
+  const warehouses = useInventoryStore((s) => s.warehouses);
+  const [drillDown, setDrillDown] = useState(null);
 
   const kpis = useMemo(() => {
     const totalStock = products.reduce((s, p) => s + p.totalStock, 0);
-    const lowOut = products.filter((p) => p.totalStock <= p.minStock).length;
-    const pendingR = receipts.filter((r) => ['Draft', 'Waiting', 'Ready'].includes(r.status)).length;
-    const pendingD = deliveries.filter((d) => ['Draft', 'Picking', 'Packing'].includes(d.status)).length;
-    const pendingT = transfers.filter((t) => ['Draft', 'Ready', 'In Transit'].includes(t.status)).length;
+    const lowOut = products.filter((p) => p.totalStock <= p.minStock);
+    const pendingR = receipts.filter((r) => ['Draft', 'Waiting', 'Ready'].includes(r.status));
+    const pendingD = deliveries.filter((d) => ['Draft', 'Picking', 'Packing'].includes(d.status));
+    const pendingT = transfers.filter((t) => ['Draft', 'Ready', 'In Transit'].includes(t.status));
     return { totalStock, lowOut, pendingR, pendingD, pendingT };
   }, [products, receipts, deliveries, transfers]);
 
@@ -33,13 +146,22 @@ export default function Dashboard() {
     return items.slice(0, 10);
   }, [receipts, deliveries]);
 
-  const warehouses = useInventoryStore((s) => s.warehouses);
-
   const dotColor = (type) => {
     if (type === 'Receipt') return 'bg-emerald-400';
     if (type === 'Delivery') return 'bg-red-400';
     if (type === 'Transfer') return 'bg-blue-400';
     return 'bg-amber-400';
+  };
+
+  const openDrillDown = (type) => {
+    const map = {
+      totalStock: { title: 'All Products by Stock', data: [...products].sort((a, b) => b.totalStock - a.totalStock) },
+      lowStock: { title: 'Low / Out of Stock Items', data: kpis.lowOut },
+      pendingReceipts: { title: 'Pending Receipts', data: kpis.pendingR },
+      pendingDeliveries: { title: 'Pending Deliveries', data: kpis.pendingD },
+      pendingTransfers: { title: 'Transfers Scheduled', data: kpis.pendingT },
+    };
+    setDrillDown({ type, ...map[type] });
   };
 
   return (
@@ -51,12 +173,27 @@ export default function Dashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
-        <KPICard title="Total Stock" value={kpis.totalStock} icon={Package} color="amber" trend="up" trendValue="+12% this month" />
-        <KPICard title="Low / Out of Stock" value={kpis.lowOut} icon={AlertTriangle} color="red" trend="down" trendValue="-2 from last week" />
-        <KPICard title="Pending Receipts" value={kpis.pendingR} icon={ArrowDownToLine} color="blue" />
-        <KPICard title="Pending Deliveries" value={kpis.pendingD} icon={ArrowUpFromLine} color="green" />
-        <KPICard title="Transfers Scheduled" value={kpis.pendingT} icon={ArrowLeftRight} color="purple" />
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">
+        <div className="cursor-pointer group h-full" onClick={() => openDrillDown('totalStock')}>
+          <KPICard title="Total Stock" value={kpis.totalStock} icon={Package} color="amber" trend="up" trendValue="+12% this month"
+            className="h-full group-hover:ring-2 group-hover:ring-accent/40 transition-all" />
+        </div>
+        <div className="cursor-pointer group h-full" onClick={() => openDrillDown('lowStock')}>
+          <KPICard title="Low / Out of Stock" value={kpis.lowOut.length} icon={AlertTriangle} color="red" trend="down" trendValue="-2 from last week"
+            className="h-full group-hover:ring-2 group-hover:ring-danger/40 transition-all" />
+        </div>
+        <div className="cursor-pointer group h-full" onClick={() => openDrillDown('pendingReceipts')}>
+          <KPICard title="Pending Receipts" value={kpis.pendingR.length} icon={ArrowDownToLine} color="blue"
+            className="h-full group-hover:ring-2 group-hover:ring-blue-400/40 transition-all" />
+        </div>
+        <div className="cursor-pointer group h-full" onClick={() => openDrillDown('pendingDeliveries')}>
+          <KPICard title="Pending Deliveries" value={kpis.pendingD.length} icon={ArrowUpFromLine} color="green"
+            className="h-full group-hover:ring-2 group-hover:ring-emerald-400/40 transition-all" />
+        </div>
+        <div className="cursor-pointer group h-full" onClick={() => openDrillDown('pendingTransfers')}>
+          <KPICard title="Transfers Scheduled" value={kpis.pendingT.length} icon={ArrowLeftRight} color="purple"
+            className="h-full group-hover:ring-2 group-hover:ring-purple-400/40 transition-all" />
+        </div>
       </div>
 
       {/* Main row */}
@@ -210,6 +347,28 @@ export default function Dashboard() {
           </div>
         </Card>
       </div>
+
+      {/* Drill-down Modal */}
+      {drillDown && (
+        <Modal
+          isOpen={!!drillDown}
+          onClose={() => setDrillDown(null)}
+          title={drillDown.title}
+          size="md"
+          footer={<Button variant="ghost" onClick={() => setDrillDown(null)} icon={X}>Close</Button>}
+        >
+          {drillDown.data.length === 0 ? (
+            <p className="text-sm text-text-muted text-center py-6">Nothing to show here 🎉</p>
+          ) : (
+            <DrillDownContent
+              type={drillDown.type}
+              data={drillDown.data}
+              navigate={navigate}
+              onClose={() => setDrillDown(null)}
+            />
+          )}
+        </Modal>
+      )}
     </div>
   );
 }
