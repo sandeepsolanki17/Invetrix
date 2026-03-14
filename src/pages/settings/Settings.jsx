@@ -27,7 +27,7 @@ export default function Settings() {
   const [tab, setTab] = useState('general');
   const [saving, setSaving] = useState(false);
 
-  const [general, setGeneral] = useState({ company: 'Invetrix Corp', currency: 'INR', timezone: 'Asia/Kolkata', dateFormat: 'DD/MM/YYYY' });
+  const [general, setGeneral] = useState({ company: 'INVENTRIX Corp', currency: 'INR', timezone: 'Asia/Kolkata', dateFormat: 'DD/MM/YYYY' });
   const [notifs, setNotifs] = useState({ lowStock: true, receipts: true, deliveries: true, dailySummary: false, weeklyReport: false });
   const [units, setUnits] = useState({ weight: 'kg', volume: 'liters', length: 'meters' });
   const [security, setSecurity] = useState({ twoFactor: false, sessionTimeout: '1hr' });

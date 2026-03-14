@@ -33,7 +33,7 @@ export default function MoveHistory() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'invetrix-move-history.csv';
+    a.download = 'inventrix-move-history.csv';
     a.click();
     URL.revokeObjectURL(url);
     addToast('CSV exported', 'success');

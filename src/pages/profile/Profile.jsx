@@ -14,7 +14,7 @@ export default function Profile() {
 
   const [form, setForm] = useState({
     name: user?.name || 'Rajesh Patel',
-    email: user?.email || 'rajesh@invetrix.com',
+    email: user?.email || 'rajesh@inventrix.com',
     phone: user?.phone || '+91 98765 43210',
     department: user?.department || 'Operations',
   });

@@ -4,13 +4,13 @@ const useAuthStore = create((set) => ({
   user: null,
   isAuthenticated: false,
 
-  login: (email) => {
+  login: (email, role = 'Warehouse Staff') => {
     set({
       isAuthenticated: true,
       user: {
         name: 'Rajesh Patel',
         email,
-        role: 'Inventory Manager',
+        role,
         phone: '+91 98765 43210',
         department: 'Operations',
         joinedDate: 'Jun 2024',

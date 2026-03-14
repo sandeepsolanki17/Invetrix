@@ -8,8 +8,8 @@ export default function AuthLayout({ children }) {
           <div className="absolute bottom-20 right-20 w-80 h-80 bg-blue-400 rounded-full blur-3xl" />
         </div>
         <div className="relative z-10 text-center">
-          <img src="/logo.png" alt="Invetrix" className="w-20 h-20 object-contain mx-auto mb-4" />
-          <h1 className="text-4xl font-bold font-heading text-text-primary mb-2">Invetrix</h1>
+          <img src="/logo.png" alt="INVENTRIX" className="w-20 h-20 object-contain mx-auto mb-4" />
+          <h1 className="text-4xl font-bold font-heading text-text-primary mb-2">INVENTRIX</h1>
           <p className="text-text-muted text-lg italic mb-10">Every stock move, mastered.</p>
 
           {/* Inventory illustration */}

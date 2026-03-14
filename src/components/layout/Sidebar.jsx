@@ -70,10 +70,9 @@ export default function Sidebar({ isOpen, onClose }) {
           ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
         `}
       >
-        {/* Logo — larger, with name below */}
+        {/* Logo */}
         <div className="flex flex-col items-center py-5 border-b border-brand-border relative">
-          <img src="/logo.png" alt="Invetrix" className="w-14 h-14 object-contain" />
-          <span className="text-[13px] font-bold font-heading text-text-primary tracking-[3px] uppercase mt-2">Invetrix</span>
+          <img src="/logo.png" alt="INVENTRIX" className="w-14 h-14 object-contain" />
           <button
             onClick={onClose}
             className="md:hidden absolute top-3 right-3 p-1 text-text-muted hover:text-text-primary"
@@ -85,18 +84,33 @@ export default function Sidebar({ isOpen, onClose }) {
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto py-4 px-3">
-          {navGroups.map((group, gi) => (
-            <div key={group.label} className={gi > 0 ? 'mt-6' : ''}>
-              <p className="text-[10px] uppercase tracking-[1px] font-bold text-text-subtle px-3 mb-2">
-                {group.label}
-              </p>
-              {group.items.map((item, ii) => (
-                <motion.div
-                  key={item.to}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: (gi * 3 + ii) * 0.04, duration: 0.25 }}
-                >
+          {navGroups.map((group, gi) => {
+            // Role-based filtering logic
+            let groupItems = group.items;
+            
+            if (user?.role === 'Warehouse Staff') {
+              if (group.label === 'SETTINGS') return null; // Hide Settings & Warehouses
+              
+              if (group.label === 'PRODUCTS') {
+                // Hide Categories and Reorder Rules
+                groupItems = groupItems.filter(item => item.to === '/products');
+              }
+            }
+
+            if (groupItems.length === 0) return null;
+
+            return (
+              <div key={group.label} className={gi > 0 ? 'mt-6' : ''}>
+                <p className="text-[10px] uppercase tracking-[1px] font-bold text-text-subtle px-3 mb-2">
+                  {group.label}
+                </p>
+                {groupItems.map((item, ii) => (
+                  <motion.div
+                    key={item.to}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: (gi * 3 + ii) * 0.04, duration: 0.25 }}
+                  >
                   <NavLink
                     to={item.to}
                     onClick={onClose}
@@ -114,7 +128,8 @@ export default function Sidebar({ isOpen, onClose }) {
                 </motion.div>
               ))}
             </div>
-          ))}
+          );
+        })}
         </nav>
 
         {/* User card */}
