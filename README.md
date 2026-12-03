@@ -1,2 +1,1 @@
-# odoo-hackathon
-ODOO HACKATHON
+
